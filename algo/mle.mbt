@@ -15,6 +15,9 @@ pub(all) struct LsqFit {
 /// Least-squares MLE computed as the orthogonal projection of y onto
 /// span{1, x}: y = proj + resid with resid ⊥ model space.
 pub fn mle_orthogonal(x : Array[Double], y : Array[Double]) -> LsqFit {
+  guard x.length() == y.length() && x.length() >= 2 else {
+    abort("mle_orthogonal: need x/y of equal length >= 2")
+  }
   let n = x.length()
   let ones = Array::make(n, 1.0)
   let ortho = @core.gram_schmidt_ip([ones, x], 1.0, 1.0e-12)
@@ -189,4 +192,28 @@ test "T1-Q: mixture MLE is well-defined on the label quotient" {
     1.0e-12,
     "label invariance",
   )
+}
+
+///|
+test "P: normal equations hold over a 5x3 dataset grid (shift x scale)" {
+  for a in 0..<5 {
+    for b in 0..<3 {
+      let shift = a.to_double() * 0.7
+      let scale = 0.5 + b.to_double() * 1.25
+      let x = Array::makei(6, i => i.to_double() * scale)
+      let y = Array::makei(6, i => {
+        shift + 0.8 * i.to_double() * scale + ((i % 3).to_double() - 1.0) * 0.3
+      })
+      let fit = mle_orthogonal(x, y)
+      let mut s0 = 0.0
+      let mut s1 = 0.0
+      for i in 0..<6 {
+        s0 = s0 + fit.resid[i]
+        s1 = s1 + fit.resid[i] * x[i]
+      }
+      // X^T (y - X beta) = 0 for every dataset in the grid
+      assert_true(s0.abs() < 1.0e-8)
+      assert_true(s1.abs() < 1.0e-8)
+    }
+  }
 }

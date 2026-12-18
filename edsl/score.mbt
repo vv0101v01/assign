@@ -24,8 +24,9 @@ pub fn Score::of_log_density(dlog : (Double) -> Double) -> Score {
 }
 
 ///|
-/// Score of N(mu, sigma^2): the second argument is the VARIANCE.
+/// Score of N(mu, sigma^2): the second argument is the standard deviation.
 pub fn Score::of_normal(mu : Double, sigma : Double) -> Score {
+  guard sigma > 0.0 else { abort("Score::of_normal: sigma must be positive") }
   Score(
     (x : Double) => -(x - mu) / (sigma * sigma),
     (_ : Double) => -1.0 / (sigma * sigma),

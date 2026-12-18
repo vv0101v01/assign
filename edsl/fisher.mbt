@@ -15,6 +15,9 @@ pub fn Fisher::Fisher(mat : Array[Array[Double]], at : Array[Double]) -> Fisher 
 ///|
 /// Analytic FIM of N(mu, sigma^2) at (mu, sigma), n samples.
 pub fn Fisher::of_normal(n : Int32, sigma : Double) -> Fisher {
+  guard n > 0 && sigma > 0.0 else {
+    abort("Fisher::of_normal: require n > 0, sigma > 0")
+  }
   let s2 = sigma * sigma
   Fisher([[n.to_double() / s2, 0.0], [0.0, 2.0 * n.to_double() / s2]], [
     0.0, sigma,

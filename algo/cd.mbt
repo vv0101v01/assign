@@ -78,6 +78,9 @@ pub(all) struct OrthoAccel {
 /// search (conjugate directions): finite termination on the quadratic
 /// likelihood, while plain steepest ascent needs conditioning-many steps.
 pub fn cd_orthogonal(xs : Array[Double], tol : Double) -> OrthoAccel {
+  guard tol > 0.0 && xs.length() > 1 else {
+    abort("cd_orthogonal: require tol > 0 and |xs| > 1")
+  }
   // plain steepest ascent with exact line search (termination: residual gradient)
   let mut th_p = [0.5, 2.0]
   let mut steps_plain = 0
@@ -267,4 +270,14 @@ test "T10-Q: persistent chains define the quotient gradient" {
   let res = cd_quotient(xs, 256, 2000, 8000, 79.0)
   assert_true(res.tv < 0.08)
   assert_true(res.grad_err < 0.12)
+}
+
+///|
+test "P: orthogonalised ascent beats plain steepest ascent across seeds" {
+  for s in 0..<3 {
+    let xs = cd_data(100, 13.0 + s.to_double() * 11.0)
+    let res = cd_orthogonal(xs, 1.0e-5)
+    assert_true(res.steps_plain > res.steps_ortho) // comparative, seed-dependent
+    assert_true(res.grad_err <= 1.0e-5) // both methods reach the stationary point
+  }
 }

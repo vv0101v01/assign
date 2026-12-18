@@ -40,6 +40,7 @@ pub(all) struct SpecRes {
 /// Solve ∂_tρ = ∂_x(xρ) + ∂_xxρ by ρ(t) = Σ a_n(0)e^{−nt}φ_n (Hermite
 /// spectral method); compare moments with the exact OU marginals.
 pub fn fp_orthogonal(m0 : Double, v0 : Double, t : Double) -> SpecRes {
+  guard t >= 0.0 else { abort("fp_orthogonal: t must be non-negative") }
   let lo = -8.0
   let hi = 8.0
   let n = 1600
@@ -187,4 +188,22 @@ test "T7-Q: linearity descends to the scaling quotient" {
   let res = fp_quotient(3.7)
   assert_true(res.diff < 1.0e-12)
   assert_true(res.mass_err < 1.0e-12)
+}
+
+///|
+test "P: spectral moments match OU exactly over a (m0, v0, t) grid" {
+  for mi in 0..<3 {
+    for vi in 0..<3 {
+      for ti in 0..<3 {
+        let m0 = -1.0 + mi.to_double()
+        let v0 = 0.5 + vi.to_double() * 1.5
+        let t = 0.25 + ti.to_double() * 0.75
+        let res = fp_orthogonal(m0, v0, t)
+        // truncation level of the 12-mode Hermite expansion grows with the
+        // spread (worst grid point: v0 = 3.5 gives ~5e-4 / ~3e-3)
+        assert_true(res.m_err < 2.0e-3)
+        assert_true(res.v_err < 8.0e-3)
+      }
+    }
+  }
 }

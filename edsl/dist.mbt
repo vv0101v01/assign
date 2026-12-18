@@ -17,6 +17,7 @@ pub fn Dist::Dist(
 
 ///|
 pub fn Dist::normal(mu : Double, sigma : Double) -> Dist {
+  guard sigma > 0.0 else { abort("Dist::normal: sigma must be positive") }
   Dist((x : Double) => @core.normal_logpdf(x, mu, sigma), (rng : @core.Rng) => {
     mu + sigma * rng.next_gaussian()
   })

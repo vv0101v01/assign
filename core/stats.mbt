@@ -44,6 +44,9 @@ pub fn hist_density(
   hi : Double,
   bins : Int32,
 ) -> Hist {
+  guard bins > 0 && hi > lo && xs.length() > 0 else {
+    abort("hist_density: require bins > 0, hi > lo, non-empty xs")
+  }
   let counts = Array::make(bins, 0)
   let w = (hi - lo) / bins.to_double()
   for i in 0..<xs.length() {

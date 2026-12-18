@@ -21,6 +21,9 @@ pub fn fim_orthogonal(
   n : Int32,
   sigma : Double,
 ) -> NatAccel {
+  guard n > 0 && sigma > 0.0 && x_hat.length() == 2 else {
+    abort("fim_orthogonal: require n > 0, sigma > 0, 2-parameter x_hat")
+  }
   let i1 = n.to_double() / (sigma * sigma)
   let i2 = 2.0 * n.to_double() / (sigma * sigma)
   let fim = @edsl.Fisher::of_normal(n, sigma)
@@ -175,4 +178,21 @@ test "T9-Q: efficient information is gauge invariant on the nuisance quotient" {
     0.006,
     "OLS saturates efficient CR",
   )
+}
+
+///|
+test "P: natural gradient is 1-step for any (n, sigma, x_hat) in the grid" {
+  for ni in 0..<3 {
+    for si in 0..<3 {
+      let n = 20 + ni * 30
+      let sigma = 1.0 + si.to_double() * 1.5
+      let x_hat = [0.2 * si.to_double(), sigma + 0.5]
+      let res = fim_orthogonal(x_hat, n, sigma)
+      // Newton universality: ONE step for every (n, sigma, x_hat) …
+      assert_true(res.nat_steps == 1)
+      // … while no single fixed lr is Newton for all inputs: plain ascent
+      // never lands in one step (slow, or divergent up to the 10000 cap)
+      assert_true(res.plain_steps > 1)
+    }
+  }
 }

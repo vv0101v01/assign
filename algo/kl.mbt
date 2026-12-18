@@ -23,6 +23,9 @@ pub fn kl_orthogonal(
   xs : Array[Double],
   deg : Int32,
 ) -> SeriesRes {
+  guard deg > 0 && xs.length() > 1 else {
+    abort("kl_orthogonal: require deg > 0 and |xs| > 1")
+  }
   let kl = @edsl.KLDiv::between(p, q)
   let coeffs = kl.series_coeffs(xs, deg)
   let mut s2 = 0.0
@@ -180,4 +183,25 @@ test "T3-Q: mixture fitting on the label quotient" {
   @core.expect_near(res.theta[1], 2.0, 0.4, "mu2 class")
   assert_true(res.invariance_err < 1.0e-9)
   assert_true(res.min_kl < 0.02)
+}
+
+///|
+test "P: series KL tracks closed form over a (mu, sigma) grid" {
+  for mi in 0..<3 {
+    for si in 0..<2 {
+      let mu = mi.to_double()
+      let sigma = 0.8 + si.to_double() * 0.6
+      let p = @edsl.Dist::normal(0.0, 1.0)
+      let q = @edsl.Dist::normal(mu, sigma)
+      let r = @core.Rng(31.0 + mi.to_double() + 3.0 * si.to_double())
+      let xs = p.sample_n(3000, r)
+      let res = kl_orthogonal(p, q, xs, 6)
+      let want = @edsl.gauss_kl(
+        @edsl.Gauss(0.0, 1.0),
+        @edsl.Gauss(mu, sigma * sigma),
+      )
+      assert_true((res.a0 - want).abs() < 0.15)
+      assert_true((res.parseval_lhs - res.parseval_rhs).abs() < 0.05)
+    }
+  }
 }

@@ -44,11 +44,11 @@ pub fn kl_orthogonal(@edsl.Dist, @edsl.Dist, Array[Double], Int32) -> SeriesRes
 
 pub fn kl_quotient(Int32) -> QuotKL
 
-pub fn langevin_dual_mirror(Double, Int32, Double, Double) -> MirrorRes
+pub fn langevin_dual_mirror(Double, Int32, Double, Double, (Double) -> Double, (Double) -> Double, Double, Double, Int32) -> MirrorRes
 
 pub fn langevin_orthogonal(Array[Array[Double]], Double, Int32) -> StabRes
 
-pub fn langevin_quotient_fold(Int32, Double, Double) -> FoldRes
+pub fn langevin_quotient_fold(Int32, Double, Double, (Double) -> Double, (Double) -> Double, Double, Double, Double, Int32) -> FoldRes
 
 pub fn mle_dual(Array[Double], Double, Double, Int32) -> DualFit
 

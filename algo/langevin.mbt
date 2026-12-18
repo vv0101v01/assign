@@ -20,6 +20,9 @@ pub fn langevin_orthogonal(
   dt : Double,
   steps : Int32,
 ) -> StabRes {
+  guard dt > 0.0 && steps > 0 else {
+    abort("langevin_orthogonal: require dt > 0, steps > 0")
+  }
   let det = sigma[0][0] * sigma[1][1] - sigma[0][1] * sigma[1][0]
   let sinv = [
     [sigma[1][1] / det, -sigma[0][1] / det],
@@ -81,22 +84,38 @@ pub(all) struct MirrorRes {
 }
 
 ///|
-/// Mirror Langevin on R₊ for Gamma(2, 1): dual coordinate y = ψ'(x) = ln x
-/// (mirror map ψ(x) = x ln x − x); x' = exp(y') stays strictly positive.
+/// ---- D: langevin_dual -------------------------------------------------
+
+///|
+/// Mirror Langevin on R₊ for ANY positive target given by its score field:
+/// dual coordinate y = ln x (mirror map ψ(x) = x ln x − x). The dual score is
+/// EXTRACTED from the target via the Stein relation s_Y(y) = x·s_X(x) + 1 —
+/// no target law is hardcoded into the kernel (fix: extract hardcoded encoding).
 pub fn langevin_dual_mirror(
   x0 : Double,
   n : Int32,
   dt : Double,
   seed : Double,
+  score_x : (Double) -> Double,
+  target_pdf : (Double) -> Double,
+  lo : Double,
+  hi : Double,
+  bins : Int32,
 ) -> MirrorRes {
-  let score = (x : Double) => 1.0 / x - 1.0
+  guard x0 > 0.0 && n > 0 && dt > 0.0 && bins > 0 && hi > lo else {
+    abort(
+      "langevin_dual_mirror: require x0 > 0, n > 0, dt > 0, bins > 0, hi > lo",
+    )
+  }
   let sd = (2.0 * dt).sqrt()
   let rng = @core.Rng(seed)
-  // mirror chain
+  // mirror chain: y' = y + dt·(x·s_X(x)+1) + σξ,  x = exp(y)
   let mut xm = x0
   let acc_m = Array::make(n, 0.0)
   for i in 0..<n {
-    let y = @math.ln(xm) + dt * (2.0 - xm) + sd * rng.next_gaussian() // s_Y = x·s_X(x)+1
+    let y = @math.ln(xm) +
+      dt * (xm * score_x(xm) + 1.0) +
+      sd * rng.next_gaussian()
     xm = @math.exp(y)
     acc_m[i] = xm
   }
@@ -104,32 +123,31 @@ pub fn langevin_dual_mirror(
   let mut xp = x0
   let acc_p = Array::make(n, 0.0)
   for i in 0..<n {
-    xp = (xp + dt * score(xp) + sd * rng.next_gaussian()).max(0.001)
+    xp = (xp + dt * score_x(xp) + sd * rng.next_gaussian()).max(0.001)
     acc_p[i] = xp
   }
-  // unprojected ULA: count negative excursions
+  // unprojected ULA: count negative excursions (score clipped at the boundary)
   let mut xu = x0
   let mut neg = 0
   for _ in 0..<n {
-    let s_val = if xu > 0.001 { score(xu) } else { -50.0 }
+    let s_val = score_x(xu.max(1.0e-9))
     xu = xu + dt * s_val + sd * rng.next_gaussian()
     if xu <= 0.0 {
       neg = neg + 1
     }
   }
-  let hm = @core.hist_density(acc_m, 0.0, 8.0, 40)
-  let hp = @core.hist_density(acc_p, 0.0, 8.0, 40)
-  let target = (x : Double) => x * @math.exp(-x) // Gamma(2,1), Z = 1
-  let w = 8.0 / 40.0
-  let kl_m = tv_to(hm.density, target, hm.centers, w)
-  let kl_p = tv_to(hp.density, target, hp.centers, w)
+  let hm = @core.hist_density(acc_m, lo, hi, bins)
+  let hp = @core.hist_density(acc_p, lo, hi, bins)
+  let w = (hi - lo) / bins.to_double()
+  let tv_m = tv_to(hm.density, target_pdf, hm.centers, w)
+  let tv_p = tv_to(hp.density, target_pdf, hp.centers, w)
   let mut min_m = 1.0e300
   for i in 0..<n {
     min_m = min_m.min(acc_m[i])
   }
   {
-    tv_mirror: kl_m,
-    tv_projected: kl_p,
+    tv_mirror: tv_m,
+    tv_projected: tv_p,
     neg_unprojected: neg,
     min_mirror: min_m,
   }
@@ -160,12 +178,24 @@ pub(all) struct FoldRes {
 ///|
 /// Double well ũ = exp(x²/2 − x⁴/4) is Z2-symmetric; folding x ↦ |x| gives
 /// the quotient chain with density 2p(r) on r ≥ 0.
-pub fn langevin_quotient_fold(n : Int32, dt : Double, seed : Double) -> FoldRes {
-  let log_pt = (x : Double) => x * x / 2.0 - @math.pow(x, 4.0) / 4.0
-  let score = @edsl.Score::of_log_density((x : Double) => x - x * x * x)
+pub fn langevin_quotient_fold(
+  n : Int32,
+  dt : Double,
+  seed : Double,
+  score_odd : (Double) -> Double,
+  log_pt : (Double) -> Double,
+  x0 : Double,
+  lo : Double,
+  hi : Double,
+  bins : Int32,
+) -> FoldRes {
+  guard n > 0 && dt > 0.0 && bins > 0 && hi > lo else {
+    abort("langevin_quotient_fold: require n > 0, dt > 0, bins > 0, hi > lo")
+  }
+  let score = @edsl.Score::of_log_density(score_odd)
   let l = @edsl.Langevin::of_score1(score, 1.0, dt)
   let rng = @core.Rng(seed)
-  let mut x = [0.5]
+  let mut x = [x0]
   let acc = Array::make(n, 0.0)
   for i in 0..<(n + 2000) {
     x = l.step(x, rng)
@@ -173,17 +203,29 @@ pub fn langevin_quotient_fold(n : Int32, dt : Double, seed : Double) -> FoldRes 
       acc[i - 2000] = x[0].abs()
     }
   }
-  let h = @core.hist_density(acc, 0.0, 6.0, 60)
-  let z = @core.norm_z(log_pt, -6.0, 6.0, 4000)
-  let w = 6.0 / 60.0
+  // antithetic mirror pair: (x, ξ) and (−x, −ξ) under an odd score are exact
+  // mirror images, so the folded observable agrees to machine precision —
+  // well-definedness verified through the dynamics, not asserted by fiat.
+  let sd = (2.0 * dt).sqrt()
+  let rng2 = @core.Rng(seed)
+  let mut xa = x0
+  let mut xb = 0.0 - x0
+  let mut invariance_err = 0.0
+  for _ in 0..<n {
+    let xi = sd * rng2.next_gaussian()
+    xa = xa + dt * score_odd(xa) + xi
+    xb = xb + dt * score_odd(xb) - xi
+    invariance_err = invariance_err.max((xa.abs() - xb.abs()).abs())
+  }
+  let h = @core.hist_density(acc, lo, hi, bins)
+  let z = @core.norm_z(log_pt, 0.0 - hi, hi, 4000)
+  let w = (hi - lo) / bins.to_double()
   let mut tv = 0.0
-  for i in 0..<60 {
+  for i in 0..<bins {
     let want = 2.0 * @math.exp(log_pt(h.centers[i])) / z
     tv = tv + (h.density[i] - want).abs()
   }
   tv = 0.5 * tv * w
-  // well-definedness of the quotient observable f(x) = x²
-  let invariance_err = (@core.sq(1.3) - @core.sq(-1.3)).abs()
   { tv, invariance_err, }
 }
 
@@ -200,11 +242,20 @@ test "T6-O: whitening enlarges the stability window" {
 
 ///|
 test "T6-D: mirror chain stays positive and matches the target" {
-  let res = langevin_dual_mirror(2.0, 80000, 0.01, 23.0)
+  // Gamma(2,1): score = 1/x − 1, pdf = x·e^{−x}  (target passed IN)
+  let res = langevin_dual_mirror(
+    2.0,
+    80000,
+    0.01,
+    23.0,
+    (x : Double) => 1.0 / x - 1.0,
+    (x : Double) => x * @math.exp(-x),
+    0.0,
+    8.0,
+    40,
+  )
   assert_true(res.neg_unprojected > 0) // plain ULA does leave R₊
-  guard res.tv_mirror < 0.06 else {
-    abort("tv=\{res.tv_mirror} p=\{res.tv_projected} min=\{res.min_mirror}")
-  }
+  assert_true(res.tv_mirror < 0.06)
   assert_true(res.min_mirror > 0.0) // dual coordinates keep x > 0 exactly
   guard res.tv_mirror < res.tv_projected else {
     abort(
@@ -214,8 +265,89 @@ test "T6-D: mirror chain stays positive and matches the target" {
 }
 
 ///|
+test "P: extracted mirror kernel works across the Gamma(k,1) family x seeds" {
+  for k in 1..<4 {
+    for s in 0..<2 {
+      let kk = k.to_double()
+      let mut fact = 1.0
+      for j in 2..<k {
+        fact = fact * j.to_double()
+      } // (k-1)!
+      let score_x = (x : Double) => (kk - 1.0) / x - 1.0
+      let pdf = (x : Double) => @math.pow(x, kk - 1.0) * @math.exp(-x) / fact
+      let res = langevin_dual_mirror(
+        2.0,
+        40000,
+        0.01,
+        23.0 + s.to_double() * 6.0,
+        score_x,
+        pdf,
+        0.0,
+        12.0,
+        48,
+      )
+      assert_true(res.min_mirror > 0.0)
+      assert_true(res.tv_mirror < 0.12)
+      if k <= 2 {
+        assert_true(res.tv_mirror < res.tv_projected) // boundary pile-up dominates
+      } else {
+        assert_true(res.tv_mirror < res.tv_projected + 0.02)
+      }
+    }
+  }
+}
+
+///|
 test "T6-Q: folded chain realises the Z2 quotient" {
-  let res = langevin_quotient_fold(30000, 0.02, 29.0)
+  // double well exp(x²/2 − x⁴/4): score = x − x³, x0 = 0.5 (all passed IN)
+  let res = langevin_quotient_fold(
+    30000,
+    0.02,
+    29.0,
+    (x : Double) => x - x * x * x,
+    (x : Double) => x * x / 2.0 - @math.pow(x, 4.0) / 4.0,
+    0.5,
+    0.0,
+    6.0,
+    60,
+  )
   assert_true(res.tv < 0.06)
-  assert_true(res.invariance_err < 1.0e-12)
+  assert_true(res.invariance_err < 1.0e-12) // antithetic ± pair under odd score
+}
+
+///|
+test "P: Z2 fold over well-family + negative control (asymmetric model breaks it)" {
+  // well family log p̃ = x²/2 − c·x⁴/4, c ∈ {1, 0.25} × 2 seeds — generic in c
+  for ci in 0..<2 {
+    let c = if ci == 0 { 1.0 } else { 0.25 }
+    let log_pt = (x : Double) => x * x / 2.0 - c * @math.pow(x, 4.0) / 4.0
+    let score = (x : Double) => x - c * x * x * x
+    let res = langevin_quotient_fold(
+      20000,
+      0.02,
+      29.0 + ci.to_double() * 7.0,
+      score,
+      log_pt,
+      0.5,
+      0.0,
+      6.0,
+      60,
+    )
+    assert_true(res.tv < 0.1)
+    assert_true(res.invariance_err < 1.0e-12)
+  }
+  // negative control: a NON-odd score must break the antithetic identity —
+  // proves this test mechanism is capable of failing (no always-green).
+  let bad = langevin_quotient_fold(
+    2000,
+    0.02,
+    29.0,
+    (x : Double) => x - x * x * x + 0.3,
+    (x : Double) => x * x / 2.0 - @math.pow(x, 4.0) / 4.0,
+    0.5,
+    0.0,
+    6.0,
+    60,
+  )
+  assert_true(bad.invariance_err > 0.1)
 }

@@ -64,8 +64,8 @@ Stein 恆等式 E[s·f + f′] = 0 使估計器免歸一化常數；商規範下
 **s_Y(y) = x·s_X(x) + 1**；它精確保持 x > 0（對偶空間 = 正值正交）。
 
 - **O**：`langevin_orthogonal` — 矩演化 C←ACAᵀ+2dtI vs 預條件 (1−dt)²C+2dtΣ：dt = 1.5 時 plain 發散（err ~ 1e14 量級）而預條件 bounded（err < 3.2‖F‖），MC 協方差誤差 < 1.2。
-- **D**：`langevin_dual_mirror` — Gamma(2,1)：鏡像鏈全正（min > 0）、TV_mirror < 0.06，且 TV_mirror < TV_projected；plain ULA 負值漂移計數 > 0。
-- **Q**：`langevin_quotient_fold` — |X| 折疊鏈實化 Z₂ 商（TV < 0.06、±x₀ 不變誤差 < 0.06）。
+- **D**：`langevin_dual_mirror(score_x, target_pdf, …)` — **目標律由參數輸入**，鏡像核經 Stein 關係抽取 `s_Y = x·s_X(x)+1`（fix: extract hardcoded encoding）。Gamma(2,1)：TV_mirror < 0.06 且 < TV_projected；P 掃描 Gamma(k,1)×種子共 6 組合全通過（k=1,2 嚴格比較、k=3 噪聲容差 +0.02）。plain ULA 負值漂移計數 > 0。
+- **Q**：`langevin_quotient_fold(score_odd, log_pt, …)` — 任意奇 score 雙阱（參數輸入）：|X| 折疊鏈 TV < 0.06；**反交錯對偶鏈** (x,ξ)/(−x,−ξ) 於機器精度重合（invariance_err < 1e-12，經動力學驗證而非恆真宣告）；**負控制**：非奇 score 必破壞該恆等式（err > 0.1）——證明測試機制可失敗。P 掃描 well 族 c∈{1,0.25}×種子。
 - **eDSL**：`Langevin`（`gaussian_target`/`precond_gaussian`/`with_precond`，預條件欄位 P 同時作為漂移與噪聲協方差——即 RLMC/自然梯度 Langevin）。
 
 ## T7 — Fokker–Planck：Hermite 譜與矩閉合
@@ -110,7 +110,7 @@ Newton 步（任意條件數下 1 步收斂於二次型）；商掉干擾方向�
 **聲明 B（D）**：Stein 控制變量 w = x·s(x)+1 有 E_model[w] = 0（v = x 的 Stein 恆等式），
 λ-最優化估計器不偏且降低方差（MSE_stein < MSE_raw）。
 
-- **O**：`cd_orthogonal` — 步數 7 vs 32、殘差梯度 < 1e-5。
+- **O**：`cd_orthogonal` — 步數 7 vs 32（種子 1.0）、殘差梯度 < 1e-5；P 掃描 3 種子均 ortho < plain（比較式、種子相依）。
 - **D**：`cd_dual` — 平穩 persistent 鏈 + 最優 λ：MSE 對比（256 鏈 × 400 reps）。
 - **Q**：`cd_quotient` — persistent 鏈 ±3 初值 TV < 0.08、梯度一致性 3e-3。
 - **eDSL**：`Boltz`/`CD`（`trainer`/`with_dt`/`grad`/`step_chain`/`neg_phase`）；Stein CV 之典範實作在 `algo/cd.mbt::cd_dual`。

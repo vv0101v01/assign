@@ -26,6 +26,7 @@ pub fn norm_z(
   b : Double,
   n : Int32,
 ) -> Double {
+  guard b > a && n > 0 else { abort("norm_z: require b > a, n > 0") }
   integrate(x => @math.exp(log_pt(x)), a, b, n)
 }
 
@@ -38,12 +39,14 @@ pub fn expect_grid(
   b : Double,
   n : Int32,
 ) -> Double {
+  guard b > a && n > 0 else { abort("expect_grid: require b > a, n > 0") }
   integrate(x => f(x) * @math.exp(log_pt(x)), a, b, n) / norm_z(log_pt, a, b, n)
 }
 
 ///|
 /// Grid nodes (midpoints) of [a,b] with n cells.
 pub fn grid_nodes(a : Double, b : Double, n : Int32) -> Array[Double] {
+  guard b > a && n > 0 else { abort("grid_nodes: require b > a, n > 0") }
   let h = (b - a) / n.to_double()
   Array::makei(n, i => a + (i.to_double() + 0.5) * h)
 }
