@@ -1,0 +1,181 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "username/statflow/edsl"
+
+import {
+  "username/statflow/core",
+}
+
+// Values
+pub fn gauss_kl(Gauss, Gauss) -> Double
+
+// Errors
+
+// Types and methods
+pub(all) struct Boltz {
+  energy : (Double) -> Double
+  d_energy : (Double) -> Array[Double]
+  d_energy_x : (Double) -> Double
+  score_x : (Double) -> Double
+}
+pub fn Boltz::Boltz((Double) -> Double, (Double) -> Array[Double], (Double) -> Double, (Double) -> Double) -> Self
+pub fn Boltz::quartic(Double, Double) -> Self
+
+pub(all) struct CD {
+  model : Boltz
+  k : Int32
+  dt : Double
+}
+pub fn CD::grad(Self, Array[Double], @core.Rng) -> Array[Double]
+pub fn CD::neg_phase(Self, Array[Double], @core.Rng) -> CDPhase
+pub fn CD::step_chain(Self, Array[Double], @core.Rng) -> Array[Double]
+pub fn CD::trainer(Boltz, Int32) -> Self
+pub fn CD::with_dt(Self, Double) -> Self
+
+pub(all) struct CDPhase {
+  est : Array[Double]
+  chain : Array[Double]
+}
+
+pub(all) struct Dist {
+  log_pdf : (Double) -> Double
+  sample : (@core.Rng) -> Double
+}
+pub fn Dist::Dist((Double) -> Double, (@core.Rng) -> Double) -> Self
+pub fn Dist::log_pdf_at(Self, Double) -> Double
+pub fn Dist::mixture(Double, Self, Self) -> Self
+pub fn Dist::normal(Double, Double) -> Self
+pub fn Dist::push(Self, Flow) -> Self
+pub fn Dist::sample_n(Self, Int32, @core.Rng) -> Array[Double]
+
+pub(all) struct Elbo {
+  obj : Obj
+  name : String
+}
+pub fn Elbo::Elbo(Obj, String) -> Self
+pub fn Elbo::argmax(Self, Array[Double], Double, Int32) -> Array[Double]
+pub fn Elbo::argmax_canon(Self, Array[Double], Double, Int32, (Array[Double]) -> Array[Double]) -> Array[Double]
+pub fn Elbo::eval(Self, Array[Double]) -> Double
+pub fn Elbo::vi_gaussian(Double, Int32, Double) -> Self
+pub impl Add for Elbo
+pub impl Sub for Elbo
+
+pub(all) struct Fisher {
+  mat : Array[Array[Double]]
+  at : Array[Double]
+}
+pub fn Fisher::Fisher(Array[Array[Double]], Array[Double]) -> Self
+pub fn Fisher::efficient(Self, Int32, Int32) -> Double
+pub fn Fisher::eig(Self) -> @core.Eig2
+pub fn Fisher::natural_grad(Self, Array[Double]) -> Array[Double]
+pub fn Fisher::of_normal(Int32, Double) -> Self
+pub fn Fisher::quad(Self, Array[Double]) -> Double
+pub impl Add for Fisher
+
+pub(all) struct Flow {
+  fwd : (Array[Double]) -> Array[Double]
+  inv : (Array[Double]) -> Array[Double]
+  log_det : (Array[Double]) -> Double
+}
+pub fn Flow::Flow((Array[Double]) -> Array[Double], (Array[Double]) -> Array[Double], (Array[Double]) -> Double) -> Self
+pub fn Flow::affine1(Double, Double) -> Self
+pub fn Flow::identity() -> Self
+pub fn Flow::push_density(Self, (Array[Double]) -> Double) -> (Array[Double]) -> Double
+pub fn Flow::rotation(Double) -> Self
+pub impl Mul for Flow
+
+pub(all) struct Fp {
+  drift : (Double) -> Double
+  diff : Double
+}
+pub fn Fp::Fp((Double) -> Double, Double) -> Self
+pub fn Fp::canon_mass1(Array[Double], Double, Double) -> Array[Double]
+pub fn Fp::mass(Array[Double], Double, Double) -> Double
+pub fn Fp::of_score1(Score, Double) -> Self
+pub fn Fp::ou() -> Self
+pub fn Fp::step_grid(Self, Array[Double], Double, Double, Double) -> Array[Double]
+
+pub(all) struct Gauss {
+  m : Double
+  v : Double
+}
+pub fn Gauss::Gauss(Double, Double) -> Self
+pub fn Gauss::logpdf(Self, Double) -> Double
+pub fn Gauss::sample(Self, @core.Rng) -> Double
+pub fn Gauss::std(Self) -> Double
+
+pub(all) struct KLDiv {
+  p : Dist
+  q : Dist
+}
+pub fn KLDiv::between(Dist, Dist) -> Self
+pub fn KLDiv::dv_bound(Self, Array[Double], Double, Double, Int32) -> Double
+pub fn KLDiv::series_coeffs(Self, Array[Double], Int32) -> Array[Double]
+pub fn KLDiv::value_grid(Self, Double, Double, Int32) -> Double
+pub fn KLDiv::value_mc(Self, Int32, @core.Rng) -> Double
+
+pub(all) struct Langevin {
+  score : (Array[Double]) -> Array[Double]
+  diff : Double
+  dt : Double
+  precond : Array[Array[Double]]
+}
+pub fn Langevin::Langevin((Array[Double]) -> Array[Double], Double, Double) -> Self
+pub fn Langevin::gaussian_target(Array[Array[Double]], Double) -> Self
+pub fn Langevin::of_score1(Score, Double, Double) -> Self
+pub fn Langevin::precond_gaussian(Array[Array[Double]], Double) -> Self
+pub fn Langevin::step(Self, Array[Double], @core.Rng) -> Array[Double]
+pub fn Langevin::with_precond(Self, Array[Array[Double]]) -> Self
+
+pub(all) struct Model {
+  log_lik : (Array[Double], Array[Double]) -> Double
+  grad : (Array[Double], Array[Double]) -> Array[Double]
+  name : String
+}
+pub fn Model::Model((Array[Double], Array[Double]) -> Double, (Array[Double], Array[Double]) -> Array[Double], String) -> Self
+pub fn Model::gaussian_mean(Double) -> Self
+pub fn Model::grad_at(Self, Array[Double], Array[Double]) -> Array[Double]
+pub fn Model::mixture2(Double) -> Self
+pub fn Model::value(Self, Array[Double], Array[Double]) -> Double
+pub impl Add for Model
+
+pub(all) struct Obj {
+  f : (Array[Double]) -> Double
+  name : String
+}
+pub fn Obj::Obj((Array[Double]) -> Double, String) -> Self
+pub fn Obj::ascent(Self, Array[Double], Double, Int32) -> Array[Double]
+pub fn Obj::ascent_canon(Self, Array[Double], Double, Int32, (Array[Double]) -> Array[Double]) -> Array[Double]
+pub fn Obj::eval(Self, Array[Double]) -> Double
+pub fn Obj::grad(Self, Array[Double], Double) -> Array[Double]
+pub impl Add for Obj
+pub impl Neg for Obj
+pub impl Sub for Obj
+
+pub(all) struct Score {
+  field : (Double) -> Double
+  div : (Double) -> Double
+  name : String
+}
+pub fn Score::Score((Double) -> Double, (Double) -> Double, String) -> Self
+pub fn Score::at(Self, Double) -> Double
+pub fn Score::div_at(Self, Double) -> Double
+pub fn Score::of_log_density((Double) -> Double) -> Self
+pub fn Score::of_normal(Double, Double) -> Self
+pub fn Score::poly(Array[Double]) -> Self
+pub impl Add for Score
+pub impl Sub for Score
+
+pub(all) struct Wgf {
+  jko : (Gauss) -> Gauss
+  tau : Double
+  name : String
+}
+pub fn Wgf::Wgf((Gauss) -> Gauss, Double, String) -> Self
+pub fn Wgf::entropy_only(Double) -> Self
+pub fn Wgf::flow(Self, Gauss, Int32) -> Array[Gauss]
+pub fn Wgf::kl_to_standard(Double) -> Self
+pub fn Wgf::w2_sq(Gauss, Gauss) -> Double
+
+// Type aliases
+
+// Traits

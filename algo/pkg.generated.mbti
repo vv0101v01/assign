@@ -1,0 +1,257 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "username/statflow/algo"
+
+import {
+  "username/statflow/edsl",
+}
+
+// Values
+pub fn cd_data(Int32, Double) -> Array[Double]
+
+pub fn cd_dual(Array[Double], Int32, Int32, Int32, Double) -> SteinMse
+
+pub fn cd_orthogonal(Array[Double], Double) -> OrthoAccel
+
+pub fn cd_quotient(Array[Double], Int32, Int32, Int32, Double) -> PcdRes
+
+pub fn cov_dual(Double) -> DualPair
+
+pub fn cov_orthogonal(Double) -> CovOrtho
+
+pub fn cov_quotient_radial(Double, Int32, Double) -> RadialRes
+
+pub fn elbo_dual(Array[Double], Double, Double, Int32) -> DualTrack
+
+pub fn elbo_orthogonal(Array[Double], Double) -> ProjCert
+
+pub fn elbo_quotient(Array[Double], Double, Double, Int32) -> GaugeFit
+
+pub fn fim_dual(Int32, Int32, Double, Double, Double) -> CrRes
+
+pub fn fim_orthogonal(Array[Double], Int32, Double) -> NatAccel
+
+pub fn fim_quotient(Int32, Double) -> EffRes
+
+pub fn fp_dual(Double, Double, Double, Double) -> DualFP
+
+pub fn fp_orthogonal(Double, Double, Double) -> SpecRes
+
+pub fn fp_quotient(Double) -> QuotFP
+
+pub fn kl_dual(@edsl.Dist, @edsl.Dist, Double, Double, Int32, Double, Double, Int32) -> DualRes
+
+pub fn kl_orthogonal(@edsl.Dist, @edsl.Dist, Array[Double], Int32) -> SeriesRes
+
+pub fn kl_quotient(Int32) -> QuotKL
+
+pub fn langevin_dual_mirror(Double, Int32, Double, Double) -> MirrorRes
+
+pub fn langevin_orthogonal(Array[Array[Double]], Double, Int32) -> StabRes
+
+pub fn langevin_quotient_fold(Int32, Double, Double) -> FoldRes
+
+pub fn mle_dual(Array[Double], Double, Double, Int32) -> DualFit
+
+pub fn mle_orthogonal(Array[Double], Array[Double]) -> LsqFit
+
+pub fn mle_quotient(Array[Double], Double, Int32) -> MixtureFit
+
+pub fn score_dual() -> SteinFit
+
+pub fn score_orthogonal() -> ScoreFit
+
+pub fn score_quotient() -> QuotScore
+
+pub fn wgf_dual(@edsl.Gauss, @edsl.Gauss) -> DualW2
+
+pub fn wgf_orthogonal(Double) -> JkoErr
+
+pub fn wgf_quotient(Double, Double, Double) -> EntErr
+
+// Errors
+
+// Types and methods
+pub(all) struct CovOrtho {
+  det_abs : Double
+  point_err : Double
+  mass_p : Double
+  mass_q : Double
+  compose_err : Double
+}
+
+pub(all) struct CrRes {
+  var_mean : Double
+  cr_bound : Double
+  score_cov_err : Double
+}
+
+pub(all) struct DualFP {
+  m : Double
+  u : Double
+  g : Double
+  rate_err : Double
+}
+
+pub(all) struct DualFit {
+  eta : Double
+  mu : Double
+  emp_moment : Double
+  model_moment : Double
+}
+
+pub(all) struct DualPair {
+  via_push : Double
+  via_base : Double
+  err : Double
+}
+
+pub(all) struct DualRes {
+  value : Double
+  coeffs : Array[Double]
+  tight : Bool
+}
+
+pub(all) struct DualTrack {
+  phi : Array[Double]
+  gap : Double
+  bound_ok : Bool
+}
+
+pub(all) struct DualW2 {
+  dual_value : Double
+  closed : Double
+  gap : Double
+}
+
+pub(all) struct EffRes {
+  eff : Double
+  eff_transformed : Double
+  var_ols : Double
+  cr_eff : Double
+}
+
+pub(all) struct EntErr {
+  v_err : Double
+  gauge_err : Double
+}
+
+pub(all) struct FoldRes {
+  tv : Double
+  invariance_err : Double
+}
+
+pub(all) struct GaugeFit {
+  phi : Array[Double]
+  inv_plus : Double
+  inv_minus : Double
+}
+
+pub(all) struct JkoErr {
+  m_err : Double
+  v_err : Double
+  m_err_half : Double
+  v_err_half : Double
+}
+
+pub(all) struct LsqFit {
+  beta : Array[Double]
+  proj : Array[Double]
+  resid : Array[Double]
+}
+
+pub(all) struct MirrorRes {
+  tv_mirror : Double
+  tv_projected : Double
+  neg_unprojected : Int32
+  min_mirror : Double
+}
+
+pub(all) struct MixtureFit {
+  mu : Array[Double]
+  loglik : Double
+  path_ll : Array[Double]
+}
+
+pub(all) struct NatAccel {
+  nat_steps : Int32
+  plain_steps : Int32
+  l1 : Double
+  l2 : Double
+}
+
+pub(all) struct OrthoAccel {
+  steps_ortho : Int32
+  steps_plain : Int32
+  grad_err : Double
+}
+
+pub(all) struct PcdRes {
+  tv : Double
+  grad_err : Double
+}
+
+pub(all) struct ProjCert {
+  elbo : Double
+  r_const : Double
+  r_linear : Double
+}
+
+pub(all) struct QuotFP {
+  diff : Double
+  mass_err : Double
+}
+
+pub(all) struct QuotKL {
+  theta : Array[Double]
+  min_kl : Double
+  invariance_err : Double
+}
+
+pub(all) struct QuotScore {
+  theta : Array[Double]
+  invariance : Array[Double]
+}
+
+pub(all) struct RadialRes {
+  mass_err : Double
+  tv : Double
+  invariance_err : Double
+}
+
+pub(all) struct ScoreFit {
+  theta : Array[Double]
+  j_value : Double
+  identity_err : Double
+}
+
+pub(all) struct SeriesRes {
+  coeffs : Array[Double]
+  a0 : Double
+  parseval_lhs : Double
+  parseval_rhs : Double
+}
+
+pub(all) struct SpecRes {
+  m_err : Double
+  v_err : Double
+}
+
+pub(all) struct StabRes {
+  err_plain : Double
+  err_white : Double
+  emp_cov_err : Double
+}
+
+pub(all) struct SteinFit {
+  theta : Array[Double]
+  residuals : Array[Double]
+}
+
+pub(all) struct SteinMse {
+  mse_raw : Double
+  mse_stein : Double
+}
+
+// Type aliases
+
+// Traits

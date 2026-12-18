@@ -1,0 +1,132 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "username/statflow/core"
+
+// Values
+pub const PI : Double = 3.141592653589793
+
+pub const SQRT2PI : Double = 2.5066282746310002
+
+pub fn canon_abs(Double) -> Double
+
+pub fn canon_center(Array[Double]) -> Array[Double]
+
+pub fn canon_pair2(Array[Double]) -> Array[Double]
+
+pub fn canon_pos(Double) -> Double
+
+pub fn close(Double, Double, Double) -> Bool
+
+pub fn covariance(Array[Double], Array[Double]) -> Double
+
+pub fn dot(Array[Double], Array[Double]) -> Double
+
+pub fn expect_grid((Double) -> Double, (Double) -> Double, Double, Double, Int32) -> Double
+
+pub fn expect_near(Double, Double, Double, String) -> Unit
+
+pub fn eye2() -> Array[Array[Double]]
+
+pub fn gram_schmidt_ip(Array[Array[Double]], Double, Double) -> Array[Array[Double]]
+
+pub fn grid_nodes(Double, Double, Int32) -> Array[Double]
+
+pub fn hist_density(Array[Double], Double, Double, Int32) -> Hist
+
+pub fn hist_tv(Array[Double], Array[Double], Double) -> Double
+
+pub fn integrate((Double) -> Double, Double, Double, Int32) -> Double
+
+pub fn jacobi_eig2(Double, Double, Double) -> Eig2
+
+pub fn mat_frob_diff(Array[Array[Double]], Array[Array[Double]]) -> Double
+
+pub fn mat_mul(Array[Array[Double]], Array[Array[Double]]) -> Array[Array[Double]]
+
+pub fn mat_vec(Array[Array[Double]], Array[Double]) -> Array[Double]
+
+pub fn mean(Array[Double]) -> Double
+
+pub fn mono_design(Array[Double], Int32) -> Array[Array[Double]]
+
+pub fn norm(Array[Double]) -> Double
+
+pub fn norm_sq(Array[Double]) -> Double
+
+pub fn norm_z((Double) -> Double, Double, Double, Int32) -> Double
+
+pub fn normal_logpdf(Double, Double, Double) -> Double
+
+pub fn normal_pdf(Double, Double, Double) -> Double
+
+pub fn project_coeffs(Array[Double], Array[Array[Double]], Double) -> Array[Double]
+
+pub fn quad_form(Array[Array[Double]], Array[Double]) -> Double
+
+pub fn reconstruct(Array[Double], Array[Array[Double]]) -> Array[Double]
+
+pub fn schur2(Array[Array[Double]], Int32, Int32) -> Double
+
+pub fn sign(Double) -> Double
+
+pub fn solve2x2(Double, Double, Double, Double, Double, Double) -> Array[Double]
+
+pub fn solve_dense(Array[Array[Double]], Array[Double]) -> Array[Double]
+
+pub fn sq(Double) -> Double
+
+pub fn sqrt_spd2(Array[Array[Double]]) -> Array[Array[Double]]
+
+pub fn stein_residual((Double) -> Double, (Double) -> Double, (Double) -> Double, (Double) -> Double, Double, Double, Int32) -> Double
+
+pub fn transpose(Array[Array[Double]]) -> Array[Array[Double]]
+
+pub fn vadd(Array[Double], Array[Double]) -> Array[Double]
+
+pub fn variance(Array[Double]) -> Double
+
+pub fn vaxpy(Double, Array[Double], Array[Double]) -> Array[Double]
+
+pub fn vscale(Double, Array[Double]) -> Array[Double]
+
+pub fn vsub(Array[Double], Array[Double]) -> Array[Double]
+
+pub fn[T] well_defined((T) -> Double, T, (T) -> T, Double) -> Bool
+
+// Errors
+
+// Types and methods
+pub(all) struct DualVec {
+  rep : Array[Double]
+}
+pub fn DualVec::of(Array[Double]) -> Self
+pub fn DualVec::pair(Self, Array[Double]) -> Double
+
+pub(all) struct Eig2 {
+  l1 : Double
+  l2 : Double
+  c : Double
+  s : Double
+}
+
+pub(all) struct Hist {
+  centers : Array[Double]
+  density : Array[Double]
+}
+
+pub(all) struct Quo[T] {
+  rep : T
+}
+pub fn[T] Quo::get(Self[T]) -> T
+pub fn[T] Quo::of(T, (T) -> T) -> Self[T]
+
+pub(all) struct Rng {
+  mut state : Double
+}
+pub fn Rng::Rng(Double) -> Self
+pub fn Rng::next_double(Self) -> Double
+pub fn Rng::next_gaussian(Self) -> Double
+pub fn Rng::next_n(Self, Int32) -> Array[Double]
+
+// Type aliases
+
+// Traits

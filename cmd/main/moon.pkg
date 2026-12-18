@@ -1,0 +1,7 @@
+import {
+  "username/statflow/core",
+  "username/statflow/edsl",
+  "username/statflow/algo",
+}
+
+pkgtype(kind: "executable")
